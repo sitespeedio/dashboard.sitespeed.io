@@ -45,6 +45,12 @@
   },
   "trend": {
     "enable": true,
-    "path": "trend"
+    "path": "trend",
+    "metrics": [
+      "googleWebVitals.largestContentfulPaint",
+      "googleWebVitals.firstContentfulPaint",
+      "googleWebVitals.cumulativeLayoutShift",
+      "pagexray.firstParty.contentTypes.javascript.transferSize"
+    ]
   }
 }
