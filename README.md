@@ -90,6 +90,8 @@ To start the tests again when the server reboots, add this to the crontab with `
 ## Alerts
 [grafana/alerting](grafana/alerting) has the alert rules for the Grafana on the dashboard server. *Test stopped sending data* fires for each test (path and test name) that has not sent metrics to Graphite for 12 hours. When you remove a test, also remove its folder in Graphite, or the rule fires for it.
 
+*onlinetest.yaml* has the alert rules for [online.sitespeed.io](https://online.sitespeed.io). They read the Prometheus metrics of the onlinetest server, from the data source with uid `prometheus`, and fire when the server or Redis is down, a location has no testrunner, tests fail or wait too long, or a testrunner machine is busy or low on memory or disk. The [onlinetest dashboard](https://dashboard.sitespeed.io/d/onlinetest-server) shows the same numbers.
+
 Grafana only reads files directly in its alerting folder, not in subfolders. So the server mounts this folder as that folder, and *regressions.yaml* is a symbolic link to the *Page got slower* rule from the sitespeed.io repository, which the server mounts next to it:
 
 ```yaml
