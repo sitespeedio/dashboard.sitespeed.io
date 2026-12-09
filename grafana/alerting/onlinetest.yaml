@@ -1,0 +1,362 @@
+# Alert when online.sitespeed.io does not work as it should. The rules
+# read the Prometheus metrics of the onlinetest server (data source uid
+# prometheus); see the onlinetest dashboard for the same numbers.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: onlinetest
+    folder: onlinetest
+    interval: 1m
+    rules:
+      - uid: onlinetest-server-down
+        title: Onlinetest server is down
+        condition: C
+        data:
+          # Prometheus cannot read the metrics of the server. No series at all means that Prometheus does not have the job.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "up{job=\"onlinetest\"}"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        noDataState: Alerting
+        execErrState: Error
+        for: 2m
+        annotations:
+          summary: The onlinetest server is down
+          description: "Prometheus could not read the metrics of the onlinetest server for 2 minutes. Check the server container with docker compose ps and its log."
+        isPaused: false
+      - uid: onlinetest-redis-down
+        title: Onlinetest server lost Redis
+        condition: C
+        data:
+          # The server checks its Redis connection every 10 seconds.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "redis_connection_up{job=\"onlinetest\"}"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        annotations:
+          summary: The onlinetest server lost Redis
+          description: "The onlinetest server has not been connected to Redis for 2 minutes, so it cannot add tests or get results. Check the Redis container."
+        isPaused: false
+      - uid: onlinetest-no-testrunner
+        title: No testrunner for a location
+        condition: C
+        data:
+          # The number of testrunners per location. The server keeps a location at 0 when its last testrunner goes away.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "test_runners_connected{job=\"onlinetest\"}"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: A location has no testrunner
+          description: "The location {{ $labels.location }} has had no testrunner for 5 minutes, so its tests wait in the queue. Check the testrunner container and its log."
+        isPaused: false
+      - uid: onlinetest-tests-failing
+        title: Tests are failing
+        condition: C
+        data:
+          # Failed tests in the last hour. A broken sitespeed.io Docker image or a broken testrunner makes every test fail.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "sum(increase(tests_failed_total{job=\"onlinetest\"}[1h]))"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 3
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: Tests are failing on onlinetest
+          description: "{{ $values.B.Value | printf \"%.0f\" }} tests failed in the last hour. Look at the failed tests in the search (status:failed) and at the admin page for the reason."
+        isPaused: false
+      - uid: onlinetest-queue-stuck
+        title: Tests wait but none run
+        condition: C
+        data:
+          # A queue with waiting tests and no running test. The testrunner sends heartbeats but does not take tests.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "(sum by (queue) (queue_size{job=\"onlinetest\",queue!~\"result|testrunners\"}) > 0) and on (queue) (sum by (queue) (queue_jobs_active{job=\"onlinetest\",queue!~\"result|testrunners\"}) == 0)"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: Tests wait but no test runs
+          description: "Tests have waited in the queue {{ $labels.queue }} for 15 minutes and no test has run. Check the testrunner log; restart the testrunner if it hangs."
+        isPaused: false
+      - uid: onlinetest-long-queue-wait
+        title: Tests wait long in the queue
+        condition: C
+        data:
+          # The average time in the queue for the tests that started in the last 30 minutes.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "sum by (location) (increase(test_queue_wait_seconds_sum{job=\"onlinetest\"}[30m])) / (sum by (location) (increase(test_queue_wait_seconds_count{job=\"onlinetest\"}[30m])) > 0)"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 600
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: Tests wait long in the queue
+          description: "Tests in {{ $labels.location }} waited {{ $values.B.Value | printf \"%.0f\" }} seconds on average before they started. The location needs another testrunner, or fewer tests."
+        isPaused: false
+      - uid: onlinetest-machine-cpu
+        title: Testrunner machine is busy
+        condition: C
+        data:
+          # CPU use of the testrunner machine. A busy machine makes tests slower and their metrics less stable.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "testrunner_cpu_usage_ratio{job=\"onlinetest\"}"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0.9
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: A testrunner machine is busy
+          description: "The machine of the testrunner {{ $labels.hostname }} ({{ $labels.location }}) has used {{ $values.B.Value | humanizePercentage }} of its CPU for 10 minutes. Tests on it are slower and less stable."
+        isPaused: false
+      - uid: onlinetest-machine-memory
+        title: Testrunner machine is low on memory
+        condition: C
+        data:
+          # The share of the memory that the testrunner machine can still use.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "testrunner_memory_available_bytes{job=\"onlinetest\"} / testrunner_memory_total_bytes{job=\"onlinetest\"}"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 0.1
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: A testrunner machine is low on memory
+          description: "The machine of the testrunner {{ $labels.hostname }} ({{ $labels.location }}) has only {{ $values.B.Value | humanizePercentage }} of its memory left. Browsers need memory, and a machine that swaps measures badly."
+        isPaused: false
+      - uid: onlinetest-machine-disk
+        title: Testrunner machine is low on disk
+        condition: C
+        data:
+          # The share of the disk where the testrunner writes the test files that is free.
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: "testrunner_disk_free_bytes{job=\"onlinetest\"} / testrunner_disk_total_bytes{job=\"onlinetest\"}"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 0.1
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: A testrunner machine is low on disk
+          description: "The disk of the testrunner {{ $labels.hostname }} ({{ $labels.location }}) has only {{ $values.B.Value | humanizePercentage }} free. Remove old Docker images (docker image prune) or results."
+        isPaused: false
