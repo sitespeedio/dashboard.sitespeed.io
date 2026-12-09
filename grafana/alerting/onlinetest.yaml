@@ -208,7 +208,7 @@ groups:
         title: Tests wait long in the queue
         condition: C
         data:
-          # The average time in the queue for the tests that started in the last 30 minutes.
+          # The median time in the queue for the tests that started in the last hour. The server computes it from the real times, so one slow test does not fire the alert.
           - refId: A
             relativeTimeRange:
               from: 600
@@ -217,7 +217,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: "sum by (location) (increase(test_queue_wait_seconds_sum{job=\"onlinetest\"}[30m])) / (sum by (location) (increase(test_queue_wait_seconds_count{job=\"onlinetest\"}[30m])) > 0)"
+              expr: "test_queue_wait_seconds{job=\"onlinetest\",quantile=\"0.5\"}"
           - refId: B
             datasourceUid: __expr__
             model:
@@ -241,7 +241,7 @@ groups:
         for: 10m
         annotations:
           summary: Tests wait long in the queue
-          description: "Tests in {{ $labels.location }} waited {{ $values.B.Value | printf \"%.0f\" }} seconds on average before they started. The location needs another testrunner, or fewer tests."
+          description: "Half of the tests in {{ $labels.location }} in the last hour waited more than {{ $values.B.Value | printf \"%.0f\" }} seconds before they started. The location needs another testrunner, or fewer tests."
         isPaused: false
       - uid: onlinetest-machine-cpu
         title: Testrunner machine is busy
