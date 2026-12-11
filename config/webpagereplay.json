@@ -19,6 +19,7 @@
       "bidihar": true
     }
   },
+  "webpagereplay": true,
   "slug": "webpagereplay",
   "graphite": {
     "namespace": "sitespeed_io.desktop",

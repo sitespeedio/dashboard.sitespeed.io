@@ -1,5 +1,4 @@
 {
-  "extends": "/config/secrets.json",
   "utc": true,
   "browsertime": {
     "connectivity": {
@@ -35,7 +34,7 @@
   "screenshot": {
     "type": "jpg"
   },
-  "slug": "firstViewDocker",
+  "slug": "firstView",
   "copyLatestFilesToBase": true,
   "copyLatestFilesToBaseGraphiteNamespace": true,
   "graphite": {
@@ -48,7 +47,7 @@
   },
   "trend": {
     "enable": true,
-    "path": "trend",
+    "path": "/monitoring/trend",
     "metrics": [
       "googleWebVitals.largestContentfulPaint",
       "googleWebVitals.firstContentfulPaint",
