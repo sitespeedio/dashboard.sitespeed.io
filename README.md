@@ -102,7 +102,17 @@ When the tests start, they create a file named **sitespeed.run** in the current 
 The loop stops when the current run(s) are finished.
 
 ## Start on reboot
-To start the tests again when the server reboots, add this to the crontab with `crontab -e` (change the path to where you cloned the repository):
+We run the loop as a systemd service, [sitespeedio-loop.service](sitespeedio-loop.service), so it starts when the server starts and again when it fails. Change the user and the paths to where you cloned the repository, then:
+
+```bash
+sudo cp sitespeedio-loop.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now sitespeedio-loop
+```
+
+When you remove **sitespeed.run**, the loop stops with success, so systemd does not start it again. `sudo systemctl start sitespeedio-loop` starts it again. `sudo systemctl stop sitespeedio-loop` stops it at once, also in the middle of a test.
+
+If you do not use systemd, add this to the crontab with `crontab -e` (change the path to where you cloned the repository):
 
 ```bash
 @reboot rm /root/dashboard.sitespeed.io/sitespeed.run;cd /root/dashboard.sitespeed.io/ && ./loop.sh

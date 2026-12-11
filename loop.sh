@@ -26,7 +26,8 @@ function control() {
         echo "$CONTROL_FILE not found - stopping after cleaning up ..."
         docker system prune --all --volumes -f
         echo "Exit"
-        exit 1
+        # A stop that you ask for is not a failure, so systemd does not start the loop again
+        exit 0
     fi
 }
 
