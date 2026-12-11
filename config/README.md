@@ -1,6 +1,6 @@
 # Configuration files
 
-Each test file in [tests](../tests) uses the configuration file with the same name here. Most of them extend [desktop.json](desktop.json) or [emulatedMobile.json](emulatedMobile.json), and those extend a file that only exists on the server, where we keep the passwords and keys. The CrUX test extends its own file with the CrUX API key.
+Each test file in [tests](../tests) uses the configuration file with the same name here. Most of them extend [desktop.json](desktop.json) or [emulatedMobile.json](emulatedMobile.json). The passwords and keys are in a file that only exists on the test server. The testrunner adds it to each test (`SITESPEEDIO_API_CONFIG_FILE`), so it does not go through the API of online.sitespeed.io. Do not let a configuration file here extend it: the sitespeed.io API client sends the content of extended files with the test. The CrUX test does not use the testrunner and extends its own file with the CrUX API key.
 
 **/config/secrets.json** looks something like this:
 
@@ -15,6 +15,10 @@ Each test file in [tests](../tests) uses the configuration file with the same na
     "hookUrl": "https://hooks.slack.com/services/THE/SECRET/S"
   },
   "resultBaseURL": "https://s3.amazonaws.com/results.sitespeed.io",
+  "wikipedia": {
+    "user": "THE_USER",
+    "password": "THE_PASSWORD"
+  },
   "s3": {
     "key": "S3_KEY",
     "secret": "S3_SECRET",

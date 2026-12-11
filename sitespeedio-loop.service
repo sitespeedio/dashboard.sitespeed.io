@@ -1,0 +1,16 @@
+[Unit]
+Description=sitespeed.io test loop
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+User=sitespeedio
+WorkingDirectory=/home/sitespeedio/dashboard.sitespeed.io
+# A file left from a crash would stop loop.sh from starting
+ExecStartPre=/bin/rm -f /home/sitespeedio/dashboard.sitespeed.io/sitespeed.run
+ExecStart=/home/sitespeedio/dashboard.sitespeed.io/loop.sh
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

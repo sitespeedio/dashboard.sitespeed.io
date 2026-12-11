@@ -3,7 +3,7 @@
   "browsertime": {
     "iterations": 1
   },
-  "slug": "loginWikipedia",
+  "slug": "userJourney",
   "multi": true,
   "enableProfileRun": true
 }

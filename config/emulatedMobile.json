@@ -1,5 +1,4 @@
 {
-  "extends": "/config/secrets.json",
   "browsertime": {
     "connectivity": {
       "engine": "throttle",
@@ -45,7 +44,7 @@
   },
   "trend": {
     "enable": true,
-    "path": "trend",
+    "path": "/monitoring/trend",
     "metrics": [
       "googleWebVitals.largestContentfulPaint",
       "googleWebVitals.firstContentfulPaint",
