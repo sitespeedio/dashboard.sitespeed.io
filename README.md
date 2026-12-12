@@ -123,13 +123,14 @@ If you do not use systemd, add this to the crontab with `crontab -e` (change the
 
 *onlinetest.yaml* has the alert rules for [online.sitespeed.io](https://online.sitespeed.io). They read the Prometheus metrics of the onlinetest server, from the data source with uid `prometheus`, and fire when the server or Redis is down, a location has no testrunner, tests fail or wait too long, or a testrunner machine is busy or low on memory or disk. The [onlinetest dashboard](https://dashboard.sitespeed.io/d/onlinetest-server) shows the same numbers.
 
-Grafana only reads files directly in its alerting folder, not in subfolders. So the server mounts this folder as that folder, and *regressions.yaml* is a symbolic link to the *Page got slower* rule from the sitespeed.io repository, which the server mounts next to it:
+*regressions.yaml* has *Page got slower over time*. It fires for each page where the [trend plugin](https://www.sitespeed.io/documentation/sitespeed.io/compare/#find-regressions-over-time) found that a metric got slower, and the value is the number of metrics. It replaces the *Page got slower* rule from the sitespeed.io repository, which fires on each comparison with the baseline: our WebPageReplay test records the live Wikipedia page in each test, so every edit of a page and the daily new Main Page made that rule fire, and so did changes of 1%. The file also removes that rule from Grafana (`deleteRules`). The trend needs 32 tests of a page before it can fire. The *Pages that got slower* panel on the Welcome dashboard still shows the comparisons with the baseline.
+
+Grafana only reads files directly in its alerting folder, not in subfolders. So the server mounts this folder as that folder:
 
 ```yaml
 - /root/dashboard.sitespeed.io-repo/grafana/alerting:/etc/grafana/provisioning/alerting
-- /root/sitespeed.io/docker/grafana/provisioning/alerting:/etc/grafana/sitespeed.io-alerting
 ```
 
-The first path is a clone of this repository. */root/dashboard.sitespeed.io* on the server is not a clone: it has the Docker Compose file and the server configuration.
+The path is a clone of this repository. */root/dashboard.sitespeed.io* on the server is not a clone: it has the Docker Compose file and the server configuration.
 
 Grafana reads alert rules when it starts. After you change a rule, pull the change in */root/dashboard.sitespeed.io-repo* and restart Grafana.
