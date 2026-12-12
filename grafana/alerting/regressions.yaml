@@ -1,1 +1,61 @@
-/etc/grafana/sitespeed.io-alerting/regressions.yaml
+# Alert when the trend plugin finds that a page got slower over time.
+# This replaces the Page got slower rule from the sitespeed.io repository,
+# which alerts on each comparison with the baseline. Our WebPageReplay test
+# records the live Wikipedia page in each test, so every edit of a page and
+# the daily new Main Page changed the comparison, and changes of 1% were
+# significant. The trend compares the last 4 tests with the 28 tests before,
+# and only counts a change of at least 2% and 10 ms (10% and 100 ms for the
+# live tests).
+apiVersion: 1
+
+deleteRules:
+  - orgId: 1
+    uid: sitespeedio-regression
+
+groups:
+  - orgId: 1
+    name: dashboard.sitespeed.io trend
+    folder: dashboard.sitespeed.io
+    interval: 5m
+    rules:
+      - uid: dashboard-sitespeedio-trend
+        title: Page got slower over time
+        condition: C
+        data:
+          # Number of metrics per page where the last trend verdict is slower.
+          # A round of tests takes about 2 hours, so look 4 hours back.
+          - refId: A
+            relativeTimeRange:
+              from: 14400
+              to: 0
+            datasourceUid: graphite
+            model:
+              refId: A
+              target: "groupByNodes(filterSeries(group(sitespeed_io.*.*.pageSummary.*.*.*.*.trend.metrics.*.*.isSlower, sitespeed_io.*.*.pageSummary.*.*.*.*.trend.metrics.pagexray.*.*.*.*.isSlower), 'last', '>', 0), 'count', 1, 2, 4, 5, 6, 7)"
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: max
+              settings:
+                mode: dropNN
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: A page got slower over time
+          description: "{{ $values.B.Value }} metrics got slower in the last 4 tests than in the 28 tests before. Open the Trend tab in the result of the page to see which ones."
+        isPaused: false
