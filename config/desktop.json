@@ -16,7 +16,8 @@
     },
     "chrome": {
       "collectConsoleLog": true,
-      "enableTraceScreenshots": true
+      "enableTraceScreenshots": true,
+      "args": ["--force-prefers-reduced-motion"]
     },
     "firefox": {
       "bidihar": true,

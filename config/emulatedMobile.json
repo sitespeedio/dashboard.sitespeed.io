@@ -15,7 +15,8 @@
       "CPUThrottlingRate": 5,
       "collectConsoleLog": true,
       "includeResponseBodies": "html",
-      "enableTraceScreenshots": true
+      "enableTraceScreenshots": true,
+      "args": ["--force-prefers-reduced-motion"]
     },
     "videoParams": {
       "thumbsize": 600
