@@ -2,6 +2,8 @@
 
 Each test file in [tests](../tests) uses the configuration file with the same name here. Most of them extend [desktop.json](desktop.json) or [emulatedMobile.json](emulatedMobile.json). The passwords and keys are in a file that only exists on the test server. The testrunner adds it to each test (`SITESPEEDIO_API_CONFIG_FILE`), so it does not go through the API of online.sitespeed.io. Do not let a configuration file here extend it: the sitespeed.io API client sends the content of extended files with the test. The CrUX test does not use the testrunner and extends its own file with the CrUX API key.
 
+Chrome runs with `--force-prefers-reduced-motion`. Wikipedia then stops the pulsing dot under the watchlist star, which otherwise animates for as long as the video records: Last Visual Change was the end of the recording (about 6 seconds) and the videos were long. With it, Last Visual Change is about 0.5 seconds, and the requests and the paint metrics are the same. An `args` list in a file that extends another file replaces the list in that file, so [webpagereplay.json](webpagereplay.json) has the flag in its own list too.
+
 **/config/secrets.json** looks something like this:
 
 ```json
