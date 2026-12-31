@@ -1,0 +1,7 @@
+{
+  "extends": "/sitespeed.io/config/desktop.json",
+  "browsertime": {
+    "iterations": 3,
+    "consent": "accept"
+  }
+}
