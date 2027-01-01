@@ -1,0 +1,4 @@
+{
+  "extends": "/sitespeed.io/config/desktopConsent.json",
+  "eu": true
+}
